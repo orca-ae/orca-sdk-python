@@ -19,30 +19,40 @@ permissions:
 env:
   UV_VERSION: '0.12.7'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           version: ${{ env.UV_VERSION }}
-          enable-cache: true
-      - run: uv sync --all-groups
+          enable-cache: false
+      - run: uv sync --locked --all-groups
       - run: ./scripts/lint
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         python-version: ['3.10', '3.13']
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           version: ${{ env.UV_VERSION }}
-          enable-cache: true
-      - run: uv sync --all-groups
+          enable-cache: false
+      - run: uv sync --locked --all-groups
         env:
           UV_PYTHON: ${{ matrix.python-version }}
       - run: ./scripts/test
@@ -51,11 +61,14 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           version: ${{ env.UV_VERSION }}
-          enable-cache: true
+          enable-cache: false
       - name: Build and verify release distributions
         run: TAG="v$(uv version --short)" ./scripts/build-release

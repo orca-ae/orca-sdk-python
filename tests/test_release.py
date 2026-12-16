@@ -106,40 +106,8 @@ def test_filename_must_match_metadata(tmp_path: Path, wheel: bool) -> None:
     assert "filename does not match" in result.stderr
 
 
-def test_release_workflow_limits_oidc_to_upload_job() -> None:
-    workflow = yaml.load((ROOT / ".github/workflows/release.yml").read_text(), Loader=yaml.BaseLoader)
-    assert workflow["permissions"] == {"contents": "read"}
-    jobs = workflow["jobs"]
-    assert jobs["pypi"]["permissions"] == {"id-token": "write"}
-    assert "environment" not in jobs["pypi"]  # Matches the configured pending publisher.
-    for name, job in jobs.items():
-        if name != "pypi":
-            assert "id-token" not in job.get("permissions", {})
-    assert jobs["build"]["permissions"] == {"contents": "read"}
-    assert jobs["pypi"]["needs"] == "build"
-    steps = jobs["pypi"]["steps"]
-    assert not any(step.get("uses", "").startswith("actions/checkout") for step in steps)
+def test_ci_checks_distributions_without_publishing() -> None:
+    workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
+    steps = workflow["jobs"]["build"]["steps"]
     commands = [step["run"] for step in steps if "run" in step]
-    assert len(commands) == 1
-    assert "uv publish --trusted-publishing always --check-url https://pypi.org/simple" in commands[0]
-    assert jobs["github-release"]["needs"] == ["prepare", "pypi"]
-
-
-def test_release_workflow_requires_main_and_exact_tags() -> None:
-    workflow = yaml.load((ROOT / ".github/workflows/release.yml").read_text(), Loader=yaml.BaseLoader)
-    assert set(workflow["on"]) == {"push", "schedule", "workflow_dispatch"}
-    assert workflow["on"]["push"]["branches"] == ["main"]
-    assert workflow["on"]["workflow_dispatch"]["inputs"]["tag"]["required"] == "false"
-    assert workflow["concurrency"]["cancel-in-progress"] == "false"
-    prepare = workflow["jobs"]["prepare"]
-    assert "github.repository == 'orca-ae/orca-sdk-python'" in prepare["if"]
-    assert "github.ref == 'refs/heads/main'" in prepare["if"]
-    assert "inputs.tag" in prepare["outputs"]["tag"]
-    build = workflow["jobs"]["build"]
-    assert build["needs"] == "prepare"
-    assert "needs.prepare.outputs.tag != ''" in build["if"]
-    checkout = next(step for step in build["steps"] if step.get("uses", "").startswith("actions/checkout"))
-    assert checkout["with"]["ref"] == "refs/tags/${{ needs.prepare.outputs.tag }}"
-    assert checkout["with"]["persist-credentials"] == "false"
-    assert not (ROOT / ".github/workflows/create-releases.yml").exists()
-    assert not (ROOT / ".github/workflows/publish-release.yml").exists()
+    assert commands == ['TAG="v$(uv version --short)" ./scripts/build-release']
