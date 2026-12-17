@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Copyright The Orca Authors
+# SPDX-License-Identifier: Apache-2.0
+
+set -euo pipefail
+
+# Use the wheel with its resolved runtime dependencies, outside the project venv.
+verify_dir=$(mktemp -d)
+trap 'rm -rf "$verify_dir"' EXIT
+uv venv --python python3 "$verify_dir/venv"
+uv pip install --python "$verify_dir/venv/bin/python" dist/*.whl
+PATH="$verify_dir/venv/bin:$PATH" go test -count=1 -v tests/tls/handshake_test.go

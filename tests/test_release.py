@@ -108,6 +108,11 @@ def test_filename_must_match_metadata(tmp_path: Path, wheel: bool) -> None:
 
 def test_ci_checks_distributions_without_publishing() -> None:
     workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
-    steps = workflow["jobs"]["build"]["steps"]
+    build = workflow["jobs"]["build"]
+    assert build["needs"] == "tls"
+    assert build["if"] == "${{ !cancelled() }}"
+    steps = build["steps"]
+    assert steps[0]["if"] == "needs.tls.result != 'success'"
+    assert steps[0]["run"] == "exit 1"
     commands = [step["run"] for step in steps if "run" in step]
-    assert commands == ['TAG="v$(uv version --short)" ./scripts/build-release']
+    assert commands == ["exit 1", 'TAG="v$(uv version --short)" ./scripts/build-release']

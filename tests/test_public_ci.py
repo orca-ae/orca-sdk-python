@@ -17,7 +17,8 @@ def test_public_ci_is_read_only() -> None:
     assert workflow["on"]["push"] == {"branches": ["main"]}
     assert not re.search(r"\b(secrets|vars)\b", text, re.IGNORECASE)
     assert workflow["permissions"] == {"contents": "read"}
-    assert {"lint", "test", "build"} <= set(workflow["jobs"])
+    assert {"lint", "test", "build", "tls"} <= set(workflow["jobs"])
+    assert re.fullmatch(r"python:3\.14-trixie@sha256:[a-f0-9]{64}", workflow["jobs"]["tls"]["container"])
     for job in workflow["jobs"].values():
         assert "environment" not in job
         assert "permissions" not in job
