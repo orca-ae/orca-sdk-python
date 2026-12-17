@@ -76,6 +76,12 @@ func certificates(t *testing.T) ([]byte, tls.Certificate, tls.Certificate) {
 }
 
 func TestTLSHandshake(t *testing.T) {
+	// The child has no PATH. Pass the resolved path as argv[0] so CPython
+	// finds the selected virtual environment's pyvenv.cfg on Linux.
+	python, err := exec.LookPath("python")
+	if err != nil {
+		t.Fatal(err)
+	}
 	root, cert, wrongHost := certificates(t)
 	_, untrusted, _ := certificates(t)
 	caFile := filepath.Join(t.TempDir(), "root.pem")
@@ -101,7 +107,7 @@ func TestTLSHandshake(t *testing.T) {
 			url := startServer(t, tc.cert, tc.groups, tc.want)
 			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 			defer cancel()
-			cmd := exec.CommandContext(ctx, "python", "client.py", url, tc.name)
+			cmd := exec.CommandContext(ctx, python, "client.py", url, tc.name)
 			cmd.Env = []string{"SSL_CERT_FILE=" + caFile, "NO_PROXY=*", "no_proxy=*", "ORCA_LOG=off"}
 			output, err := cmd.CombinedOutput()
 			if err != nil {
