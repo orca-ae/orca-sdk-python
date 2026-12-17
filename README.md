@@ -92,6 +92,44 @@ client = Orca(api_key=None)
 
 The async client also accepts a coroutine function.
 
+## Hybrid TLS key exchange
+
+For hybrid key exchange use Python linked to **OpenSSL 3.5 or later**.
+Check the library loaded by the interpreter with
+`python -c 'import ssl; print(ssl.OPENSSL_VERSION)'`.
+Both `Orca` and `AsyncOrca` leave TLS groups to the default `httpx2`
+transport. A custom HTTP client or system crypto policy can change them.
+Python 3.10 remains the minimum for the SDK. Only the local qualification
+server requires Go 1.25 or later.
+
+CI checks the locked environment and a wheel installed with fresh dependencies.
+To test a built wheel separately, make sure `dist/` contains exactly one
+`.whl` file. Leave the source distribution in place. Run
+`./scripts/test-wheel-tls` with a supported `python3` on `PATH`.
+
+Run the loopback check from a source checkout with no service credentials.
+
+```sh
+uv sync --frozen
+. .venv/bin/activate
+go test -count=1 -v tests/tls/handshake_test.go
+```
+
+The test checks the negotiated TLS 1.3 group on separate agent and event
+stream connections. It expects `X25519MLKEM768` with the server's default
+groups, with both hybrid and classical groups enabled, and with only the
+hybrid group enabled. A classical-only server must negotiate `X25519`.
+Both paths must reject an untrusted CA and a mismatched host. This test
+does not qualify post-quantum certificate signatures.
+
+To qualify an Orca-managed test endpoint on a supported runtime, use
+separate connections to list agents and to stream events from an existing
+test session. Repeat both calls with `Orca` and `AsyncOrca`.
+Match each API and SSE request to the client-facing TLS log by time,
+host, path and connection ID. Require TLS 1.3 with `X25519MLKEM768` on
+every connection. Missing handshake evidence or a fallback to `X25519`
+fails qualification even if the request succeeds.
+
 ## Pagination
 
 List methods return a page that iterates across page boundaries automatically:

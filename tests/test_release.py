@@ -106,8 +106,28 @@ def test_filename_must_match_metadata(tmp_path: Path, wheel: bool) -> None:
     assert "filename does not match" in result.stderr
 
 
+@pytest.mark.parametrize("count", [0, 2])
+def test_wheel_tls_rejects_missing_or_ambiguous_wheels(tmp_path: Path, count: int) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    sdist = make_artifact(dist, wheel=False)
+    for i in range(count):
+        make_artifact(dist, wheel=True, version=f"0.3.{i}")
+    result = subprocess.run(
+        [str(ROOT / "scripts/test-wheel-tls")], cwd=tmp_path, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 1
+    assert f"Expected exactly one wheel in dist/, found {count}" in result.stderr
+    assert sdist.is_file()
+
+
 def test_ci_checks_distributions_without_publishing() -> None:
     workflow = yaml.load((ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader)
-    steps = workflow["jobs"]["build"]["steps"]
+    build = workflow["jobs"]["build"]
+    assert build["needs"] == "tls"
+    assert build["if"] == "${{ !cancelled() }}"
+    steps = build["steps"]
+    assert steps[0]["if"] == "needs.tls.result != 'success'"
+    assert steps[0]["run"] == "exit 1"
     commands = [step["run"] for step in steps if "run" in step]
-    assert commands == ['TAG="v$(uv version --short)" ./scripts/build-release']
+    assert commands == ["exit 1", 'TAG="v$(uv version --short)" ./scripts/build-release']

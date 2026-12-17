@@ -33,6 +33,18 @@ pre-1.0 SDK, where a breaking change should not burn the major version.
 
 [conventional commits]: https://www.conventionalcommits.org/
 
+## Verify the release wheel
+
+Before signing or uploading, make sure the final wheel is the only `.whl` file
+in `dist/`. Keep the source distribution from `scripts/build-release` there. Run
+`./scripts/test-wheel-tls` from the checkout of the release tag without publishing
+credentials. Use Go 1.25+ and a `python3` linked to OpenSSL 3.5+ on `PATH`.
+
+The script installs the wheel in a fresh environment and checks API and SSE
+connections with both sync and async clients. Stop on failure. Publish the same
+wheel without rebuilding it. CI verifies its own build, so a separate publisher
+must run this check on its release artifact.
+
 ## Consuming the package
 
 Install from PyPI.

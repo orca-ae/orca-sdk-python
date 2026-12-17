@@ -189,7 +189,10 @@ non-obvious *why* — optimistic concurrency, write-only fields, archive vs dele
 
 - Unit tests live in `tests/api_resources/` mirroring `src/orca/resources/`, with `TestX` and
   `TestAsyncX` classes.
-- HTTP is stubbed with `respx`. The suite is hermetic: no mock server, no network.
+- Keep unit tests hermetic. Stub HTTP with `respx` and do not open network listeners.
+- Only the standalone handshake suite in `tests/tls/` may start a loopback TLS
+  server to observe the negotiated group and certificate checks. Use a temporary
+  test CA, synthetic data and no service credentials or external endpoints.
 - Integration tests live in `tests/integration/` and are skipped unless `ORCA_TEST_API_KEY` and
   `ORCA_TEST_BASE_URL` are set.
 - `tests/test_contract.py` diffs every `operationId` in the vendored specs against the SDK surface.

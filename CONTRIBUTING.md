@@ -61,10 +61,14 @@ cd orca-sdk-python
 ./scripts/test         # pytest
 ```
 
-The test suite is hermetic. Every HTTP interaction is stubbed with
+The unit suite is hermetic. Every HTTP interaction is stubbed with
 [respx](https://lundberg.github.io/respx/), so it needs no server, no credentials and no network.
 `./scripts/test` passes its arguments through to pytest, so `./scripts/test tests/test_client.py -k
 retry` runs a subset.
+
+The standalone [TLS qualification suite](README.md#hybrid-tls-key-exchange) in
+`tests/tls/` uses a loopback listener and a temporary CA to check real handshakes.
+It needs no service credentials or external endpoints.
 
 Integration tests in `tests/integration` call a live engine. They are skipped unless both variables
 are set:
