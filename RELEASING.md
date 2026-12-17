@@ -1,35 +1,39 @@
 # Releasing
 
-Maintainers coordinate publication to PyPI separately. CI builds and checks the
-`runorca` wheel and source distribution with read-only access. To reproduce it locally,
-run the following from a clean checkout.
+Releases are built, signed and published by the project's central release pipeline, not by
+this repository. This repository holds no publishing credentials and runs no release workflow.
+PyPI accepts `runorca` only from that pipeline's release workflow for this repository, through
+Trusted Publishing; that publisher is already configured on PyPI.
+
+## Cutting a release
+
+1. Pick the next version from the [Conventional Commits][conventional commits] merged since
+   the last release: `feat:` bumps the minor version and `fix:` the patch version while at
+   `0.x`. A `!` or a `BREAKING CHANGE:` footer bumps the minor version until `1.0.0`. Versions
+   are final releases only (`vX.Y.Z`); PyPI would rewrite a `-rc.N` suffix.
+2. Push an annotated tag `vX.Y.Z` on a reviewed commit on `main`. Don't bump `pyproject.toml`
+   first: the pipeline sets the released version from the tag, and only that line changes.
+3. A maintainer with access to the release pipeline starts its release workflow for this
+   repository with the tag.
+
+The pipeline builds the sdist and the wheel from the tagged commit with no credentials. It
+checks that both archives hold that commit's files and that the wheel's metadata matches
+`pyproject.toml`, then scans them. It signs the checksums file with SLSA provenance and
+publishes the GitHub Release. Last, it uploads the same bytes to PyPI. The Release notes list
+the pull requests merged since the previous release.
+
+A release is published once. PyPI never takes a file name twice, so a broken release is fixed
+by the next version, never by replacing files.
+
+To reproduce a release build locally from a clean checkout, set the tag's version first (the
+pipeline does the same), then build:
 
 ```sh
 uv sync --locked --all-groups
-TAG="v$(uv version --short)" ./scripts/build-release
+uv version --frozen X.Y.Z
+TAG="vX.Y.Z" ./scripts/build-release
+git checkout -- pyproject.toml
 ```
-
-Before publishing, verify that the protected tag points to the reviewed commit on
-`main` and matches the package version. Test the built wheel in a clean environment.
-Publish the verified distributions using the approved trusted publisher. Never
-replace an existing distribution or add publishing credentials to this repository.
-
-## Versioning model
-
-Versions are **derived from commit messages**, not chosen by hand. release-please reads
-the [conventional commits] on `main` since the last release tag and computes the next
-version:
-
-| Commit prefix | Effect while at `0.x` |
-|---------------|------------------------|
-| `feat:` | minor bump (`0.1.0` → `0.2.0`) |
-| `fix:`, `perf:`, `refactor:`, `revert:` | patch bump (`0.1.0` → `0.1.1`) |
-| `docs:`, `chore:`, `style:`, `build:` | patch bump, listed in the changelog |
-| `test:`, `ci:` | no release on their own; hidden from the changelog |
-| `!` suffix or `BREAKING CHANGE:` footer | minor bump while `0.x`, major once `1.0.0` |
-
-This is `bump-minor-pre-major: true` in `release-please-config.json` — correct for a
-pre-1.0 SDK, where a breaking change should not burn the major version.
 
 [conventional commits]: https://www.conventionalcommits.org/
 
