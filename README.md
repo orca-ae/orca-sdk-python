@@ -103,7 +103,8 @@ Python 3.10 remains the minimum for the SDK. Only the local qualification
 server requires Go 1.25 or later.
 
 CI checks the locked environment and a wheel installed with fresh dependencies.
-To test a built wheel separately, place only that wheel in `dist/` and run
+To test a built wheel separately, make sure `dist/` contains exactly one
+`.whl` file. Leave the source distribution in place. Run
 `./scripts/test-wheel-tls` with a supported `python3` on `PATH`.
 
 Run the loopback check from a source checkout with no service credentials.

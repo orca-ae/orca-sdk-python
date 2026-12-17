@@ -35,7 +35,8 @@ pre-1.0 SDK, where a breaking change should not burn the major version.
 
 ## Verify the release wheel
 
-Before signing or uploading, place only the final wheel in `dist/` and run
+Before signing or uploading, make sure the final wheel is the only `.whl` file
+in `dist/`. Keep the source distribution from `scripts/build-release` there. Run
 `./scripts/test-wheel-tls` from the checkout of the release tag without publishing
 credentials. Use Go 1.25+ and a `python3` linked to OpenSSL 3.5+ on `PATH`.
 
