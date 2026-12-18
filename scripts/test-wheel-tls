@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Copyright The Orca Authors
+# SPDX-License-Identifier: Apache-2.0
+
+set -euo pipefail
+
+shopt -s nullglob
+wheels=(dist/*.whl)
+if (( ${#wheels[@]} != 1 )); then
+  echo "Expected exactly one wheel in dist/, found ${#wheels[@]}" >&2
+  exit 1
+fi
+
+# Use the wheel with its resolved runtime dependencies, outside the project venv.
+verify_dir=$(mktemp -d)
+trap 'rm -rf "$verify_dir"' EXIT
+uv venv --python python3 "$verify_dir/venv"
+uv pip install --python "$verify_dir/venv/bin/python" "${wheels[0]}"
+PATH="$verify_dir/venv/bin:$PATH" GOENV=off GOFLAGS='' go test -count=1 -v tests/tls/handshake_test.go

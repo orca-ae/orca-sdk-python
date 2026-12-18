@@ -59,10 +59,42 @@ jobs:
         env:
           UV_PYTHON: ${{ matrix.python-version }}
 
+  tls:
+    name: TLS 1.3 (sync and async, OpenSSL 3.5+)
+    runs-on: ubuntu-latest
+    container: python:3.14-trixie@sha256:40c1ebb9cd00eeb3d5d741f460f7dadeda104d878ea6ee80d3168273e37096f5
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - run: uv sync --locked --no-dev --python /usr/local/bin/python3
+      - run: |
+          . .venv/bin/activate
+          go test -count=1 -v tests/tls/handshake_test.go
+      - name: Verify the installed wheel with fresh dependencies
+        run: |
+          uv build --wheel --no-sources
+          ./scripts/test-wheel-tls
+
   build:
+    # Fail the required build check if TLS failed or was skipped.
+    needs: tls
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Require successful TLS qualification
+        if: needs.tls.result != 'success'
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
