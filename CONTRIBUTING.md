@@ -162,10 +162,10 @@ mood. Mark an incompatible change with `!` after the type (`feat!: ...`) and a `
 footer that says what users must change. Then explain why the change is needed, if that isn't
 obvious.
 
-This matters more than usual here. Release automation reads the messages on `main` to choose the
-next version and write the changelog. Pull requests are squash-merged, so the pull request title
-becomes the commit subject on `main`: write the title as a Conventional Commit too. Don't edit
-`CHANGELOG.md` or the version by hand; the release pull request does both.
+This matters more than usual here. Maintainers choose the next version from the messages on
+`main`, and the release notes list the merged pull requests. Pull requests are squash-merged, so
+the pull request title becomes the commit subject on `main`: write the title as a Conventional
+Commit too. Don't bump the version in `pyproject.toml`; the release pipeline sets it from the tag.
 
 ### Say when AI helped
 
